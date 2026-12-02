@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab6-web
+  labels:
+    course: OPS300
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: lab6-web
+  template:
+    metadata:
+      labels:
+        app: lab6-web
+        course: OPS300
+    spec:
+      imagePullSecrets:
+        - name: creds
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: lab6-web
+      containers:
+        - name: web
+          image: registry.assign.tdnguyen51.300.ops:5000/ops300-web:1
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lab6-web
+spec:
+  type: NodePort
+  selector:
+    app: lab6-web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30080
